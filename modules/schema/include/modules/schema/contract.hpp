@@ -79,7 +79,7 @@ struct BuiltArtifact {
                                         const std::string& builder_version);
 
 // PlannedArtifact is one artifact the plan step resolved: the adapter, the image,
-// the outputs and the target. `vyzorix-builder plan` prints these, so an operator
+// the outputs and the target. `vyzorix-builder plan` prints these, so a user
 // can see what a build would do without running Docker.
 struct PlannedArtifact {
     std::string app;
