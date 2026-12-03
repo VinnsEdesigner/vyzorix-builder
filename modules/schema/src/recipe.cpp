@@ -98,6 +98,7 @@ okfw::Result<domain::Recipe> parse_recipe(const okfw::TomlTable& doc) {
         a.cmd = str_field(t, "cmd");
         a.path = str_field(t, "path");
         a.build = str_field(t, "build");
+        a.apt = str_field(t, "apt");
         a.dist = str_field(t, "dist");
         a.file = str_field(t, "file");
         a.out = str_field(t, "out");

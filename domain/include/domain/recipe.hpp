@@ -18,6 +18,11 @@ struct RecipeArtifact {
     std::string cmd;      // the entrypoint, manifest `cmd`
     std::string path;     // project-relative source directory
     std::string build;    // build command, when the adapter needs one
+    // System build dependencies to install before the build (cpp): a
+    // space-separated apt list. `name:arch` installs the target architecture's
+    // package, which is what a cross build of a C/C++ project with libraries
+    // (pkg-config, headers) needs.
+    std::string apt;
     std::string dist;     // output directory, for a webroot
     std::string file;     // Containerfile path, for the escape hatch
     std::string out;      // output path inside the image, for the escape hatch

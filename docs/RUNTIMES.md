@@ -49,6 +49,8 @@ learning one is learning all of them.
 | `--version V` | `v0.0.0` | the artifact version |
 | `--out DIR` | `dist` | where local artifacts land |
 | `--build CMD` | the runtime's default | override the build command |
+| `--apt PKGS` | (none) | C/C++: system build deps to install, space-separated; `pkg:arch` for the target |
+| `--libs LIST` | (none) | C/C++: bundle the shared-library closure, comma-separated hints |
 | `--file PATH` | — | the Containerfile (`containerfile` only) |
 | `--dist DIR` | `dist` | the built output dir (`node-webroot` only) |
 | `--kind KIND` | `dir` | `dir` or `webroot` |
@@ -97,7 +99,26 @@ vyzorix-builder cpp --project . --app myapp
 
 Cross-compiles with the target's GCC, then bundles the shared-library closure of
 the built binaries (minus the glibc the device rootfs provides) and asserts the
-glibc floor. The project's build must write into `/out/app` — a `Makefile` or a
+glibc floor.
+
+A project with **system libraries** declares them with `--apt` and asks for the
+closure with `--libs`. `pkg-config` is pointed at the target's multiarch tree, so a
+cross build finds target headers and never host ones. This is how a complex Linux
+tool with a real dependency tree (protobuf, brotli, lz4, zstd, libusb) is built —
+ADB for arm64, for example:
+
+```sh
+vyzorix-builder cpp --project ./android-tools --app adb --arch arm64-v8a \
+  --apt "libprotobuf-dev:arm64 libbrotli-dev:arm64 liblz4-dev:arm64 libzstd-dev:arm64 protobuf-compiler" \
+  --libs libprotobuf.so.32 \
+  --cmd /home/apps/adb/app/adb \
+  --build 'cmake -S . -B build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+           -DCMAKE_LIBRARY_ARCHITECTURE=aarch64-linux-gnu -DBUILD_TESTING=OFF \
+           && cmake --build build -j4 && mkdir -p /out/app && cp build/vendor/adb /out/app/'
+```
+
+The closure is iterative: a bundled library's own NEEDED entries are followed
+(libbrotlidec needs libbrotlicommon), so the artifact loads on the device. The project's build must write into `/out/app` — a `Makefile` or a
 `cmake` command, passed with `--build` when the default `make` is not enough:
 
 ```sh

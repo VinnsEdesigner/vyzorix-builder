@@ -457,6 +457,8 @@ struct Options {
     std::string version = "v0.0.0";
     std::string out = "dist";
     std::string build;     // override the default build command
+    std::string apt;       // system build dependencies (cpp), space-separated
+    std::string libs;      // bundle the shared-library closure (cpp); comma-separated
     std::string file;      // the Containerfile, for lang=containerfile
     std::string kind = "dir";
     std::string dist;
@@ -506,6 +508,8 @@ bool parse_options(const std::vector<std::string>& args, Options& o, std::string
         else if (key == "--version") { if (!take(o.version)) return false; }
         else if (key == "--out") { if (!take(o.out)) return false; }
         else if (key == "--build") { if (!take(o.build)) return false; }
+        else if (key == "--apt") { if (!take(o.apt)) return false; }
+        else if (key == "--libs") { if (!take(o.libs)) return false; }
         else if (key == "--file") { if (!take(o.file)) return false; }
         else if (key == "--kind") { if (!take(o.kind)) return false; }
         else if (key == "--dist") { if (!take(o.dist)) return false; }
@@ -536,6 +540,14 @@ Request request_from_flags(const std::string& lang, const Options& o) {
     a.path = ".";
     a.cmd = o.cmd;
     a.build = o.build;
+    a.apt = o.apt;
+    for (size_t i = 0; i < o.libs.size();) {
+        auto comma = o.libs.find(',', i);
+        auto end = (comma == std::string::npos) ? o.libs.size() : comma;
+        std::string lib = o.libs.substr(i, end - i);
+        if (!lib.empty()) a.libs.push_back(lib);
+        i = (comma == std::string::npos) ? o.libs.size() : comma + 1;
+    }
     a.file = o.file;
     a.kind = o.kind;
     a.dist = o.dist;
@@ -606,6 +618,8 @@ void runtime_usage(const std::string& lang) {
               << "  --version V     the artifact version (default: v0.0.0)\n"
               << "  --out DIR       where local artifacts land (default: dist)\n"
               << "  --build CMD     override the runtime's default build command\n"
+              << "  --apt PKGS      system build deps to install (cpp), space-separated\n"
+              << "  --libs LIST     bundle the shared-library closure (cpp), comma-separated\n"
               << "  --file PATH     the Containerfile (lang=containerfile only)\n"
               << "  --kind KIND     dir | webroot (default: dir)\n"
               << "  --dist DIR      the built output dir (lang=node-webroot)\n"

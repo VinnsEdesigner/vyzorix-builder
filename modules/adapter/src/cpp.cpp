@@ -21,7 +21,10 @@ public:
         // The cross-toolchain package names for the target, passed explicitly so
         // the Dockerfile never has to derive them.
         const std::string tuple = gcc_tuple(t.debarch);
-        const std::string prefix = tuple.substr(0, tuple.size() - std::string("linux-gnu").size());
+        // The toolchain prefix is the whole tuple plus a dash: aarch64-linux-gnu-.
+        // Trimming "linux-gnu" leaves "aarch64-", which names a compiler that does
+        // not exist, so the image's CC/CXX point at nothing.
+        const std::string prefix = tuple + "-";
         const std::string pkg = (t.debarch == "amd64") ? "x86-64" : (t.debarch == "arm64" ? "aarch64" : "arm");
         add_build_arg(plan, "CROSS_GCC", "gcc-" + pkg + "-linux-gnu");
         add_build_arg(plan, "CROSS_GXX", "g++-" + pkg + "-linux-gnu");
@@ -31,6 +34,7 @@ public:
         add_build_arg(plan, "DEB_ARCH", t.debarch);
         add_build_arg(plan, "GLIBC_FLOOR", a.glibc_floor.empty() ? t.libc_floor : a.glibc_floor);
         add_build_arg(plan, "BUILD_CMD", a.build);
+        add_build_arg(plan, "APT_DEPS", a.apt);
         add_build_arg(plan, "LIBS", join(a.libs));
         add_build_arg(plan, "STATIC_LIBS", join(a.statics));
         plan.outputs = {dir_output(a, t, version)};
